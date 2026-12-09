@@ -9,7 +9,9 @@ $mesas = db_all(
 );
 $categorias = db_all('SELECT id, nombre FROM categorias WHERE estado = 1 ORDER BY orden, nombre');
 $hayOtros = (int)db_val('SELECT COUNT(*) FROM producto WHERE estado = 1 AND (id_categoria IS NULL OR id_categoria NOT IN (SELECT id FROM categorias WHERE estado = 1))') > 0;
-$tipoInicial = array_key_exists($_GET['tipo'] ?? '', TIPOS_PEDIDO) ? $_GET['tipo'] : 'mostrador';
+// El mozo (sin permiso de caja) empieza en "Mesa": toma el pedido y la caja cobra al final
+$porDefecto = !tiene_permiso('caja') && tiene_permiso('mesas') ? 'mesa' : 'mostrador';
+$tipoInicial = array_key_exists($_GET['tipo'] ?? '', tipos_pedido()) ? $_GET['tipo'] : $porDefecto;
 $mesaInicial = entero($_GET['mesa'] ?? 0);
 include_once "includes/header.php";
 ?>
@@ -37,12 +39,12 @@ include_once "includes/header.php";
     </div>
 
     <!-- Pedido -->
-    <div class="col-lg-5">
+    <div class="col-lg-5" id="panelPedido">
         <div class="pos-carrito">
             <div class="card mb-2">
                 <div class="card-body p-3">
                     <div class="btn-group btn-group-toggle d-flex mb-2" data-toggle="buttons" id="grupoTipo">
-                        <?php foreach (TIPOS_PEDIDO as $valor => $texto) { ?>
+                        <?php foreach (tipos_pedido() as $valor => $texto) { ?>
                             <label class="btn btn-outline-primary w-100<?php echo $valor === $tipoInicial ? ' active' : ''; ?>">
                                 <input type="radio" name="tipo" value="<?php echo $valor; ?>" autocomplete="off" <?php echo $valor === $tipoInicial ? 'checked' : ''; ?>> <?php echo $texto; ?>
                             </label>
@@ -116,4 +118,25 @@ include_once "includes/header.php";
         </div>
     </div>
 </div>
+<!-- Celular (mozo): barra fija con el total para no tener que bajar a buscar el pedido -->
+<div class="barra-pedido d-lg-none" id="barraPedido">
+    <span><i class="fas fa-shopping-basket"></i> <b id="barraCantidad">0</b> · S/ <b id="barraTotal">0.00</b></span>
+    <a href="#panelPedido" class="btn btn-light btn-sm font-weight-bold" id="btnVerPedido">Ver pedido <i class="fas fa-arrow-down"></i></a>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const total = document.getElementById('totalPagar'), cuerpo = document.getElementById('detalle_venta');
+        const pintar = function () {
+            document.getElementById('barraTotal').textContent = total.textContent;
+            document.getElementById('barraCantidad').textContent = cuerpo.querySelectorAll('tr').length;
+        };
+        new MutationObserver(pintar).observe(total, { childList: true, characterData: true, subtree: true });
+        new MutationObserver(pintar).observe(cuerpo, { childList: true });
+        document.getElementById('btnVerPedido').addEventListener('click', function (ev) {
+            ev.preventDefault();
+            document.getElementById('panelPedido').scrollIntoView({ behavior: 'smooth' });
+        });
+        pintar();
+    });
+</script>
 <?php include_once "includes/footer.php"; ?>

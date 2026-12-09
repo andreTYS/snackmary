@@ -23,13 +23,13 @@ include_once "includes/header.php";
     </h1>
     <div class="btn-group mb-2">
         <a href="pedidos.php" class="btn btn-<?php echo $filtro === '' ? 'dark' : 'outline-dark'; ?>">Todos</a>
-        <?php foreach (TIPOS_PEDIDO as $valor => $texto) { ?>
+        <?php foreach (tipos_pedido() as $valor => $texto) { ?>
             <a href="pedidos.php?tipo=<?php echo $valor; ?>" class="btn btn-<?php echo $filtro === $valor ? 'dark' : 'outline-dark'; ?>"><?php echo $texto; ?></a>
         <?php } ?>
     </div>
     <?php if (tiene_permiso('nueva_venta')) { ?>
         <div class="mb-2">
-            <a href="ventas.php?tipo=delivery" class="btn btn-primary"><i class="fas fa-motorcycle"></i> Nuevo delivery</a>
+            <?php if (delivery_activo()) { ?><a href="ventas.php?tipo=delivery" class="btn btn-primary"><i class="fas fa-motorcycle"></i> Nuevo delivery</a><?php } ?>
             <a href="ventas.php?tipo=mesa" class="btn btn-info"><i class="fas fa-chair"></i> Pedido en mesa</a>
         </div>
     <?php } ?>

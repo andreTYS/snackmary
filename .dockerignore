@@ -3,3 +3,5 @@
 config.local.php
 *.zip
 .env.*
+respaldos
+scripts

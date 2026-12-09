@@ -13,6 +13,7 @@ if (es_post()) {
     $codigoPais = preg_replace('/\D+/', '', (string)($_POST['codigo_pais'] ?? '51')) ?: '51';
     $costoEnvio = decimal_positivo($_POST['costo_envio'] ?? '0') ?? 0.0;
     $cartaActiva = isset($_POST['carta_activa']) ? 1 : 0;
+    $deliveryActivo = isset($_POST['delivery_activo']) ? 1 : 0;
     if ($nombre === '' || $telefono === '' || $email === '' || $direccion === '') {
         $alert = alerta('danger', 'Todos los campos son obligatorios');
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -20,8 +21,8 @@ if (es_post()) {
     } else {
         $id = (int)db_val('SELECT id FROM configuracion ORDER BY id LIMIT 1');
         db_exec(
-            'UPDATE configuracion SET nombre = ?, telefono = ?, email = ?, direccion = ?, whatsapp = ?, codigo_pais = ?, costo_envio = ?, carta_activa = ? WHERE id = ?',
-            [$nombre, $telefono, $email, $direccion, substr($whatsapp, 0, 20), substr($codigoPais, 0, 5), $costoEnvio, $cartaActiva, $id]
+            'UPDATE configuracion SET nombre = ?, telefono = ?, email = ?, direccion = ?, whatsapp = ?, codigo_pais = ?, costo_envio = ?, carta_activa = ?, delivery_activo = ? WHERE id = ?',
+            [$nombre, $telefono, $email, $direccion, substr($whatsapp, 0, 20), substr($codigoPais, 0, 5), $costoEnvio, $cartaActiva, $deliveryActivo, $id]
         );
         auditar('configuracion_cambiada');
         flash('success', 'Datos modificados');
@@ -71,6 +72,11 @@ include_once "includes/header.php";
                         <input type="checkbox" class="custom-control-input" id="carta_activa" name="carta_activa" <?php echo ($data['carta_activa'] ?? 1) ? 'checked' : ''; ?>>
                         <label class="custom-control-label" for="carta_activa">Recibir pedidos desde la carta</label>
                         <small class="form-text text-muted">Apágalo cuando el local esté cerrado: la carta se seguirá viendo, pero no se podrá pedir.</small>
+                    </div>
+                    <div class="custom-control custom-switch mb-2">
+                        <input type="checkbox" class="custom-control-input" id="delivery_activo" name="delivery_activo" <?php echo ($data['delivery_activo'] ?? 0) ? 'checked' : ''; ?>>
+                        <label class="custom-control-label" for="delivery_activo">Atender delivery</label>
+                        <small class="form-text text-muted">Apagado: no aparece “Delivery” en Nueva venta ni en la carta (solo recojo), ni el menú “Mis entregas”.</small>
                     </div>
                     <div class="form-group">
                         <label for="txtEnvio">Costo de delivery (S/)</label>

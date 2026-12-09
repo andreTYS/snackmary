@@ -279,6 +279,18 @@ function config_negocio(): array
     return $cfg;
 }
 
+/** Delivery encendido en Configuración (apagado por defecto: primera etapa sin delivery). */
+function delivery_activo(): bool
+{
+    return (bool)(config_negocio()['delivery_activo'] ?? 0);
+}
+
+/** Tipos de pedido que se pueden crear ahora (sin delivery si está apagado). */
+function tipos_pedido(): array
+{
+    return delivery_activo() ? TIPOS_PEDIDO : array_diff_key(TIPOS_PEDIDO, ['delivery' => 1]);
+}
+
 /** Normaliza un teléfono para wa.me (solo dígitos, con código de país). */
 function telefono_whatsapp(?string $telefono): string
 {

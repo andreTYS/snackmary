@@ -244,7 +244,7 @@ if ($accion === 'restar' || $accion === 'quitar') {
 if ($accion === 'procesar') {
     require_permiso('nueva_venta');
     $tipo = $_POST['tipo'] ?? 'mostrador';
-    if (!array_key_exists($tipo, TIPOS_PEDIDO)) {
+    if (!array_key_exists($tipo, tipos_pedido())) {
         responder(['ok' => false, 'msg' => 'Tipo de pedido no válido']);
     }
     $metodo = array_key_exists($_POST['metodo_pago'] ?? '', METODOS_PAGO) ? $_POST['metodo_pago'] : 'efectivo';

@@ -4,7 +4,8 @@
  *
  * BORRA TODA LA BASE DE DATOS y la vuelve a crear con datos de prueba:
  * carta con opciones, bebidas con stock, mesas, clientes, usuarios por rol,
- * 14 días de ventas con sus cajas cerradas y algunos pedidos en curso.
+ * 14 días de ventas con sus cajas cerradas, compras de insumos con precios que
+ * varían y algunos pedidos en curso. El delivery queda apagado (como en el local).
  *
  * Solo funciona en la instancia demo (APP_DEMO=1) o con --forzar.
  *   docker exec snackmary-demo-app php /var/www/html/database/demo_datos.php
@@ -41,9 +42,9 @@ db_exec("UPDATE configuracion SET nombre = 'Snack Mary (Demo)', telefono = '053-
 $usuarios = [
     // [id, nombre, correo, usuario, clave, permisos]
     [1, 'Administrador Demo', 'admin@ejemplo.com', 'admin', 'Demo2026', []],
-    [2, 'Carla (cajera)', 'cajero@ejemplo.com', 'cajero', 'Cajero2026', ['nueva_venta', 'mesas', 'pedidos', 'caja', 'clientes', 'ventas']],
+    [2, 'Carla (cajera)', 'cajero@ejemplo.com', 'cajero', 'Cajero2026', ['nueva_venta', 'mesas', 'pedidos', 'caja', 'clientes', 'ventas', 'compras']],
     [3, 'Luis (cocina)', 'cocina@ejemplo.com', 'cocina', 'Cocina2026', ['cocina']],
-    [4, 'Jorge (delivery)', 'moto@ejemplo.com', 'moto', 'Moto2026', ['repartidor']],
+    [4, 'Pedro (mozo)', 'mozo@ejemplo.com', 'mozo', 'Mozo2026', ['nueva_venta', 'mesas']],
 ];
 db_exec('DELETE FROM usuario');
 foreach ($usuarios as [$id, $nombre, $correo, $usuario, $clave, $permisos]) {
@@ -185,6 +186,19 @@ function items_al_azar(array $prod, array $populares): array
     }
     return $items;
 }
+// Insumos: [nombre, unidad, categoría, precio mínimo y máximo por unidad, producto que repone, factor]
+$insumos = [];
+foreach ([
+    ['Papa amarilla', 'kg', 'Verduras', 2.6, 3.6], ['Pollo entero', 'kg', 'Carnes', 9.5, 11.5], ['Pan para hamburguesa', 'unidad', 'Panadería', 0.25, 0.30],
+    ['Lechuga', 'unidad', 'Verduras', 1.0, 1.8], ['Tomate', 'kg', 'Verduras', 2.8, 4.5], ['Salchicha huachana', 'kg', 'Carnes', 14, 17],
+    ['Mollejas de pollo', 'kg', 'Carnes', 9, 12], ['Aceite vegetal', 'litro', 'Abarrotes', 8.5, 9.8], ['Mayonesa', 'bolsa', 'Abarrotes', 12, 14],
+    ['Ají / cremas', 'bolsa', 'Abarrotes', 6, 8], ['Gas', 'balón', 'Otros', 45, 48],
+    ['Inca Kola 500 ml (paquete x12)', 'paquete', 'Bebidas', 22, 24, 'INCA-500', 12], ['Coca Cola 500 ml (paquete x12)', 'paquete', 'Bebidas', 22, 24, 'COCA-500', 12],
+    ['Agua San Luis 625 ml (paquete x15)', 'paquete', 'Bebidas', 14, 16, 'AGUA-625', 15],
+] as $in) {
+    db_exec('INSERT INTO insumos (nombre, unidad, categoria, id_producto, factor) VALUES (?, ?, ?, ?, ?)', [$in[0], $in[1], $in[2], isset($in[5]) ? $prod[$in[5]] : null, $in[6] ?? 1]);
+    $insumos[$in[0]] = [db_insert_id(), $in[3], $in[4]];
+}
 $metodos = ['efectivo' => 55, 'yape' => 30, 'plin' => 8, 'tarjeta' => 7];
 $mesas = array_map('intval', array_column(db_all('SELECT id FROM mesas'), 'id'));
 $hoy = strtotime(date('Y-m-d'));
@@ -200,15 +214,15 @@ for ($dia = 14; $dia >= 1; $dia--) {
     for ($k = 0; $k < $pedidos; $k++) {
         $t = $base + 17 * 3600 + 1800 + (int)(($k + mt_rand(0, 60) / 100) / $pedidos * 5.5 * 3600);
         $r = mt_rand(1, 100);
-        $tipo = $r <= 40 ? 'mostrador' : ($r <= 75 ? 'mesa' : 'delivery');
+        $tipo = $r <= 50 ? 'mostrador' : 'mesa'; // sin delivery en esta etapa
         $web = $tipo !== 'mesa' && mt_rand(1, 100) <= 30;
-        $cliente = ($tipo === 'delivery' || $web) ? $idsClientes[array_rand($idsClientes)] : 1;
+        $cliente = $web ? $idsClientes[array_rand($idsClientes)] : 1;
         $datosCli = db_one('SELECT telefono, direccion FROM cliente WHERE idcliente = ?', [$cliente]);
         $metodo = elegir($metodos);
         $res = registrar_pedido(items_al_azar($prod, $populares), [
             'tipo' => $tipo,
             'id_cliente' => $cliente,
-            'id_usuario' => $web ? 0 : 2,
+            'id_usuario' => $web ? 0 : ($tipo === 'mesa' && mt_rand(0, 1) ? 4 : 2),
             'id_mesa' => $tipo === 'mesa' ? $mesas[array_rand($mesas)] : null,
             'estado' => 'pendiente',
             'metodo_pago' => $metodo,
@@ -230,11 +244,31 @@ for ($dia = 14; $dia >= 1; $dia--) {
             [$fecha, date('Y-m-d H:i:s', $t + mt_rand(10, 45) * 60), $idCaja, $id]
         );
     }
-    // Gastos del día y cierre
-    db_exec("INSERT INTO caja_movimientos (id_caja, tipo, concepto, monto, metodo_pago, id_usuario, fecha) VALUES (?, 'egreso', 'Compra de pan', ?, 'efectivo', 2, ?)", [$idCaja, mt_rand(12, 20), date('Y-m-d H:i:s', $base + 18 * 3600)]);
-    if (mt_rand(1, 100) <= 40) {
-        db_exec("INSERT INTO caja_movimientos (id_caja, tipo, concepto, monto, metodo_pago, id_usuario, fecha) VALUES (?, 'egreso', 'Balón de gas', 45, 'efectivo', 2, ?)", [$idCaja, date('Y-m-d H:i:s', $base + 19 * 3600)]);
+    // Compras del día (mercado por la mañana, pagado de caja) y cierre
+    $lista = ['Papa amarilla' => mt_rand(10, 16), 'Pollo entero' => mt_rand(5, 8), 'Pan para hamburguesa' => 60, 'Lechuga' => 2, 'Tomate' => 2];
+    if ($dia % 3 === 0) {
+        $lista += ['Salchicha huachana' => 4, 'Mollejas de pollo' => 3, 'Aceite vegetal' => 5, 'Mayonesa' => 1, 'Ají / cremas' => 1];
     }
+    if ($dia % 7 === 0) {
+        $lista += ['Inca Kola 500 ml (paquete x12)' => 3, 'Coca Cola 500 ml (paquete x12)' => 2, 'Agua San Luis 625 ml (paquete x15)' => 1];
+    }
+    if (mt_rand(1, 100) <= 40) {
+        $lista['Gas'] = 1;
+    }
+    $compraTotal = 0;
+    db_exec("INSERT INTO compras (fecha, proveedor, metodo_pago, id_usuario, creado) VALUES (?, ?, 'efectivo', 2, ?)", [date('Y-m-d', $base), $dia % 7 === 0 ? 'Mercado y distribuidora' : 'Mercado central', date('Y-m-d H:i:s', $base + 17 * 3600 + 3000)]);
+    $idCompra = db_insert_id();
+    foreach ($lista as $nombre => $cant) {
+        [$idIns, $pMin, $pMax] = $insumos[$nombre];
+        // El precio cambia: sube poco a poco en las dos semanas, con altibajos
+        $unit = round(($pMin + ($pMax - $pMin) * ((14 - $dia) / 14) * 0.7 + ($pMax - $pMin) * mt_rand(0, 30) / 100) * 20) / 20;
+        $sub = round($cant * $unit, 2);
+        $compraTotal += $sub;
+        db_exec('INSERT INTO compras_detalle (id_compra, id_insumo, cantidad, subtotal) VALUES (?, ?, ?, ?)', [$idCompra, $idIns, $cant, $sub]);
+    }
+    db_exec("INSERT INTO caja_movimientos (id_caja, tipo, concepto, monto, metodo_pago, id_usuario, fecha) VALUES (?, 'egreso', ?, ?, 'efectivo', 2, ?)",
+        [$idCaja, 'Compra #' . $idCompra . ' - insumos del día', $compraTotal, date('Y-m-d H:i:s', $base + 17 * 3600 + 3000)]);
+    db_exec('UPDATE compras SET total = ?, id_caja = ?, id_movimiento = ? WHERE id = ?', [$compraTotal, $idCaja, db_insert_id(), $idCompra]);
     $caja = db_one('SELECT * FROM cajas WHERE id = ?', [$idCaja]);
     $resumen = resumen_caja($caja);
     $diferencia = [0, 0, 0, 0, 0, -1, 0.5, -2][mt_rand(0, 7)];
@@ -253,8 +287,8 @@ $ahora = time();
 $enCurso = [
     ['mesa', 1, 'local', null, 'preparando', 18],
     ['mesa', 1, 'local', null, 'pendiente', 6],
-    ['delivery', $idsClientes[0], 'web', null, 'pendiente', 3],
-    ['delivery', $idsClientes[3], 'local', 4, 'en_camino', 25],
+    ['mostrador', $idsClientes[0], 'web', null, 'pendiente', 3],
+    ['mesa', 1, 'local', null, 'pendiente', 2],
     ['mostrador', 1, 'local', null, 'pendiente', 9],
 ];
 foreach ($enCurso as $i => [$tipo, $cliente, $origen, $repartidor, $estado, $minutos]) {
@@ -262,7 +296,7 @@ foreach ($enCurso as $i => [$tipo, $cliente, $origen, $repartidor, $estado, $min
     $res = registrar_pedido(items_al_azar($prod, $populares), [
         'tipo' => $tipo,
         'id_cliente' => $cliente,
-        'id_usuario' => $origen === 'web' ? 0 : 2,
+        'id_usuario' => $origen === 'web' ? 0 : ($tipo === 'mesa' ? 4 : 2),
         'id_mesa' => $tipo === 'mesa' ? $mesas[$i] : null,
         'estado' => 'pendiente',
         'metodo_pago' => $tipo === 'delivery' ? 'yape' : 'efectivo',
@@ -287,9 +321,10 @@ db_exec('DELETE FROM login_intentos');
 $conexion->commit();
 
 printf(
-    "Datos de demostración listos: %d productos, %d ventas, %d cajas, %d pedidos en curso.\n",
+    "Datos de demostración listos: %d productos, %d ventas, %d cajas, %d compras, %d pedidos en curso.\n",
     db_val('SELECT COUNT(*) FROM producto'),
     db_val('SELECT COUNT(*) FROM ventas'),
     db_val('SELECT COUNT(*) FROM cajas'),
+    db_val('SELECT COUNT(*) FROM compras'),
     db_val("SELECT COUNT(*) FROM ventas WHERE estado NOT IN ('pagado', 'anulado')")
 );

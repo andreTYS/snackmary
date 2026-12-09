@@ -37,11 +37,12 @@ $etiquetas = [
     'ventas' => 'Ver ventas',
     'nueva_venta' => 'Nueva venta',
     'mesas' => 'Mesas',
-    'pedidos' => 'Pedidos / Delivery',
+    'pedidos' => delivery_activo() ? 'Pedidos / Delivery' : 'Pedidos',
     'caja' => 'Caja (abrir, cerrar, gastos)',
     'cocina' => 'Pantalla de cocina',
     'reportes' => 'Reportes',
     'repartidor' => 'Repartidor (Mis entregas)',
+    'compras' => 'Compras de insumos (gastos)',
 ];
 include_once "includes/header.php";
 ?>
@@ -53,7 +54,12 @@ include_once "includes/header.php";
                 <form method="post" action="">
                     <?php echo csrf_field(); ?>
                     <?php foreach ($permisos as $row) {
-                        $pid = (int)$row['id']; ?>
+                        $pid = (int)$row['id'];
+                        if ($row['nombre'] === 'repartidor' && !delivery_activo()) {
+                            // Delivery apagado: no se muestra, pero se conserva si ya lo tenía
+                            echo in_array($pid, $asignados, true) ? '<input type="hidden" name="permisos[]" value="' . $pid . '">' : '';
+                            continue;
+                        } ?>
                         <div class="custom-control custom-checkbox m-3">
                             <input id="permiso<?php echo $pid; ?>" class="custom-control-input" type="checkbox" name="permisos[]" value="<?php echo $pid; ?>" <?php echo in_array($pid, $asignados, true) ? 'checked' : ''; ?>>
                             <label for="permiso<?php echo $pid; ?>" class="custom-control-label"><?php echo e($etiquetas[$row['nombre']] ?? $row['nombre']); ?></label>

@@ -56,7 +56,7 @@ $cocinaTxt = ['pendiente' => 'Cocina: en cola', 'preparando' => 'Cocina: prepara
         <div class="font-weight-bold text-right h5 mb-0">S/ <?php echo dinero($p['total']); ?> <small class="text-muted">(<?php echo e(METODOS_PAGO[$p['metodo_pago']] ?? $p['metodo_pago']); ?>)</small></div>
     </div>
     <div class="card-footer bg-white p-2">
-        <?php if ($p['tipo'] === 'delivery' && $repartidores) { ?>
+        <?php if ($p['tipo'] === 'delivery' && $repartidores && delivery_activo()) { ?>
             <form method="post" action="pedido_accion.php" class="mb-2">
                 <?php echo csrf_field(); ?>
                 <input type="hidden" name="id" value="<?php echo (int)$p['id']; ?>">

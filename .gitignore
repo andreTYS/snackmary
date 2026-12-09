@@ -7,3 +7,4 @@ uploads/productos/*
 .env.*
 !.env.example
 !.env.demo.example
+respaldos/

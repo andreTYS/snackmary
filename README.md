@@ -9,30 +9,32 @@ Pensado para usarse en una **tablet** (botones grandes, pantalla completa, insta
 
 | Módulo | Qué hace |
 |---|---|
-| **Nueva venta** | Grilla táctil de productos con foto, filtrada por categoría, y lector de código de barras (código + Enter). Mostrador (cobrar al momento o dejar para llevar), mesa o delivery. |
+| **Nueva venta** | Grilla táctil de productos con foto, filtrada por categoría, y lector de código de barras (código + Enter). Mostrador (cobrar al momento o dejar para llevar), mesa o delivery (si está encendido). En el **celular del mozo** muestra una barra fija con el total y empieza en “Mesa”. |
 | **Mesas** | Mesas libres/ocupadas. Si una mesa pide más, se suma a la misma cuenta como una **ronda** nueva. |
 | **Pedidos** | Pedidos activos con estados, repartidor, mapa, comanda, ticket, WhatsApp, cobro y anulación. Se actualiza solo y **suena** cuando entra un pedido nuevo. |
 | **Cocina** | Pantalla oscura solo con lo que hay que preparar, sin precios. En las rondas nuevas marca lo **NUEVO**; los pedidos atrasados (15 min o más) se ponen en rojo. Botones grandes: Preparar → ¡Listo! |
 | **Comanda** | Ticket para cocina con letra grande y sin precios (solo la última ronda). |
-| **Mis entregas** | Vista de celular para el repartidor: mapa, llamar, WhatsApp, "Salí a entregar" y "Entregado y cobrado". |
+| **Mis entregas** | (Solo con delivery encendido) Vista de celular para el repartidor: mapa, llamar, WhatsApp, "Salí a entregar" y "Entregado y cobrado". |
 | **Caja** | Apertura con sencillo, gastos e ingresos, arqueo por método de pago y cierre con diferencia (sobra/falta). Historial imprimible. |
-| **Reportes** | Ventas por día y por hora, por categoría, productos más vendidos, por trabajador, tipo, método y origen. Exporta a Excel. |
+| **Compras de insumos** | Lo que se compra para cocinar (pollo, papa, aceite, gaseosas…) con la cantidad y lo pagado: el precio varía y queda su historial (último, promedio, rango y gráfico). Puede salir de la caja (gasto en el arqueo) y las gaseosas compradas suman stock. Lista de insumos pegada desde Excel. |
+| **Reportes** | Compras de insumos y **ventas − compras**. Ventas por día y por hora, por categoría, productos más vendidos, por trabajador, tipo, método y origen. Exporta a Excel. |
 | **Opciones por plato** | Cada plato puede tener grupos de opciones: **Tipo** (clásica, pura papa, con mollejitas), **Extras** (+ porción de salchicha) o **Bebida del combo**. Cada opción puede sumar precio y descontar el stock de una bebida. Se eligen en caja y en la carta, y se ven en cocina, comanda, ticket y WhatsApp. Se pueden copiar de un plato a otro. |
 | **Productos / Categorías** | Foto (se reduce y recomprime sola), categoría, y productos **sin control de stock** para platos preparados. Las categorías marcadas "no va a cocina" (bebidas) no aparecen en Cocina. |
 | **Carta pública** (`carta.php`) | El cliente elige, pone sus datos (o comparte su ubicación GPS) y el pedido **entra directo al sistema**. Luego puede avisar por WhatsApp. Tiene protección anti-spam. |
 | **Ventas** | Historial por fechas, ticket PDF, WhatsApp y anulación. |
-| **Configuración** | Datos del negocio, WhatsApp, costo de delivery y activar/pausar la carta. |
+| **Configuración** | Datos del negocio, WhatsApp, activar/pausar la carta y **encender el delivery** (viene apagado: la carta es solo para recojo). |
 | **Impresora** | Tickets y comandas en impresoras térmicas **Bluetooth** de 58/80 mm: con la app **RawBT** (Android, cualquier impresora), **Bluetooth directo** desde Chrome (impresoras BLE) o PDF. Impresión automática al vender. Se configura en cada tablet. |
-| **Ayuda** | Guías de uso dentro de la app, ordenadas según el puesto de quien entra (cajero, cocina, repartidor, admin), con buscador. |
+| **Ayuda** | Guías de uso dentro de la app: cada usuario ve **solo la ayuda de lo que puede usar** (el admin ve todo), con buscador. |
 | **Auditoría** | Solo admin: quién ingresó, falló la clave, anuló, cambió precios o permisos, abrió o cerró caja. |
 
 ### Permisos por rol
 
 | Rol típico | Permisos |
 |---|---|
-| Cajero | Nueva venta, Mesas, Pedidos, Caja, Clientes |
+| Cajero | Nueva venta, Mesas, Pedidos, Caja, Clientes (+ Compras de insumos si hace las compras) |
+| Mozo (celular) | Nueva venta, Mesas |
 | Cocina | Cocina |
-| Repartidor | Repartidor |
+| Repartidor | Repartidor (solo con delivery encendido) |
 | Administrador | Todo (el usuario `admin` siempre tiene todo) |
 
 ### Instalar en la tablet como app
@@ -73,6 +75,7 @@ docker exec -i snackmary-db mariadb -uroot -p"$DB_ROOT_PASS" "$DB_NAME" < databa
 docker exec -i snackmary-db mariadb -uroot -p"$DB_ROOT_PASS" "$DB_NAME" < database/migracion_v3.sql
 docker exec -i snackmary-db mariadb -uroot -p"$DB_ROOT_PASS" "$DB_NAME" < database/migracion_v4.sql
 docker exec -i snackmary-db mariadb -uroot -p"$DB_ROOT_PASS" "$DB_NAME" < database/migracion_v5.sql
+docker exec -i snackmary-db mariadb -uroot -p"$DB_ROOT_PASS" "$DB_NAME" < database/migracion_v6.sql
 ```
 
 ### Actualizar a una nueva versión
@@ -85,19 +88,32 @@ Si la versión trae cambios en la base de datos (archivo `database/migracion_vN.
 
 ```bash
 cd /opt/snackmary && set -a && . ./.env && set +a
-docker exec -i snackmary-db mariadb -uroot -p"$DB_ROOT_PASS" "$DB_NAME" < database/migracion_v5.sql
+docker exec -i snackmary-db mariadb -uroot -p"$DB_ROOT_PASS" "$DB_NAME" < database/migracion_v6.sql
 ```
 
-Cada archivo de migración se aplica una sola vez y en orden (v2 → v3 → v4 → v5); si ya aplicaste uno, aplicarlo de nuevo no rompe nada.
+Las migraciones se aplican en orden (v2 → … → v6); aplicar de nuevo una que ya estaba no rompe nada.
 
-### Copia de seguridad
+**v6** apaga el delivery (se enciende en Configuración → “Atender delivery”) y agrega **Compras de insumos** (menú Compras, permiso “Compras de insumos”).
+
+### Copia de seguridad (diaria)
+
+`scripts/respaldo.sh` guarda la base (`bd_FECHA.sql.gz`) y las fotos (`fotos_FECHA.tar.gz`) en `respaldos/` y borra las de más de 14 días:
 
 ```bash
-cd /opt/snackmary && set -a && . ./.env && set +a
-docker exec snackmary-db mariadb-dump -uroot -p"$DB_ROOT_PASS" "$DB_NAME" > respaldo_$(date +%F).sql
+cd /opt/snackmary && ./scripts/respaldo.sh
+# Todos los días a las 3:20 a. m.:
+(crontab -l 2>/dev/null; echo '20 3 * * * cd /opt/snackmary && ./scripts/respaldo.sh >> respaldos/respaldo.log 2>&1') | crontab -
 ```
 
-Las fotos de productos están en el volumen `snackmary_uploads`.
+Guarda también una copia **fuera del VPS**: con [rclone](https://rclone.org) configurado (por ejemplo a Google Drive), agrega `RCLONE_DESTINO=gdrive:snackmary` al `.env` y el script la sube sola.
+
+### Mudar el sistema a otro VPS
+
+1. En el VPS viejo: `./scripts/respaldo.sh` y copia los dos archivos al nuevo (`scp respaldos/*_FECHA* usuario@NUEVA_IP:/opt/snackmary/respaldos/`).
+2. Un día antes, baja el TTL del registro DNS `snackmary` a 300.
+3. En el VPS nuevo: clona el repositorio, copia el `.env`, `docker compose up -d --build` y luego
+   `./scripts/restaurar.sh respaldos/bd_FECHA.sql.gz respaldos/fotos_FECHA.tar.gz` (aplica también las migraciones que falten).
+4. Cambia el registro `A` a la IP nueva. Mientras cambia el DNS, no registren ventas en el VPS viejo (hazlo en un horario cerrado).
 
 ### Instancia de demostración (para mostrar el sistema a clientes)
 
@@ -123,9 +139,9 @@ En la demo, la pantalla de ingreso muestra los usuarios de prueba (se entra con 
 | Usuario | Contraseña | Puesto |
 |---|---|---|
 | `admin` | `Demo2026` | Administrador |
-| `cajero` | `Cajero2026` | Cajero / mozo |
+| `cajero` | `Cajero2026` | Caja: cobra, mesas, pedidos, compras de insumos |
 | `cocina` | `Cocina2026` | Cocina |
-| `moto` | `Moto2026` | Repartidor |
+| `mozo` | `Mozo2026` | Mozo con celular: toma pedidos en mesa |
 
 `demo_datos.php` **borra toda la base** antes de cargar los datos: solo funciona con `APP_DEMO=1` (o con `--forzar`). Nunca lo ejecutes en la instancia real.
 
