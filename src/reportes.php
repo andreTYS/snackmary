@@ -50,6 +50,14 @@ $opcionesTop = db_all(
      LIMIT 20",
     $p
 );
+// Compras de insumos (lo gastado para cocinar) en el mismo periodo
+$gastoInsumos = (float)db_val('SELECT COALESCE(SUM(total), 0) FROM compras WHERE anulada = 0 AND fecha BETWEEN ? AND ?', $p);
+$porInsumo = db_all(
+    "SELECT i.nombre, i.unidad, SUM(d.cantidad) AS cantidad, SUM(d.subtotal) AS total
+     FROM compras_detalle d INNER JOIN compras c ON c.id = d.id_compra INNER JOIN insumos i ON i.id = d.id_insumo
+     WHERE c.anulada = 0 AND c.fecha BETWEEN ? AND ? GROUP BY i.id, i.nombre, i.unidad ORDER BY total DESC LIMIT 15",
+    $p
+);
 $porCategoria = [];
 foreach ($productos as $pr) {
     $porCategoria[$pr['categoria']] = ($porCategoria[$pr['categoria']] ?? 0) + (float)$pr['total'];
@@ -78,6 +86,16 @@ if (($_GET['exportar'] ?? '') !== '') {
         fputcsv($out, ['Producto', 'Categoría', 'Cantidad', 'Total S/'], ';');
         foreach ($productos as $r) {
             fputcsv($out, [$r['descripcion'], $r['categoria'], (int)$r['cantidad'], $num($r['total'])], ';');
+        }
+    } elseif ($tipo === 'compras') {
+        fputcsv($out, ['N°', 'Fecha', 'Proveedor', 'Insumo', 'Cantidad', 'Unidad', 'Pagado S/', 'Precio por unidad S/', 'Método'], ';');
+        foreach (db_all(
+            'SELECT c.id, c.fecha, c.proveedor, i.nombre, d.cantidad, i.unidad, d.subtotal, c.metodo_pago
+             FROM compras c INNER JOIN compras_detalle d ON d.id_compra = c.id INNER JOIN insumos i ON i.id = d.id_insumo
+             WHERE c.anulada = 0 AND c.fecha BETWEEN ? AND ? ORDER BY c.fecha, c.id, d.id',
+            $p
+        ) as $r) {
+            fputcsv($out, [$r['id'], $r['fecha'], $r['proveedor'], $r['nombre'], str_replace('.', ',', rtrim(rtrim($r['cantidad'], '0'), '.')), $r['unidad'], $num($r['subtotal']), $num($r['subtotal'] / $r['cantidad']), METODOS_PAGO[$r['metodo_pago']] ?? $r['metodo_pago']], ';');
         }
     } else {
         fputcsv($out, ['Día', 'Pedidos', 'Total S/'], ';');
@@ -118,6 +136,7 @@ include_once "includes/header.php";
         <a href="?<?php echo $qs; ?>&amp;exportar=ventas" class="btn btn-sm btn-success"><i class="fas fa-file-excel"></i> Ventas</a>
         <a href="?<?php echo $qs; ?>&amp;exportar=productos" class="btn btn-sm btn-success"><i class="fas fa-file-excel"></i> Productos</a>
         <a href="?<?php echo $qs; ?>&amp;exportar=dias" class="btn btn-sm btn-success"><i class="fas fa-file-excel"></i> Por día</a>
+        <a href="?<?php echo $qs; ?>&amp;exportar=compras" class="btn btn-sm btn-success"><i class="fas fa-file-excel"></i> Compras</a>
     </div>
 </div>
 
@@ -127,6 +146,24 @@ include_once "includes/header.php";
     <div class="col-6 col-lg-3 mb-3"><div class="kpi"><div class="titulo">Ticket promedio</div><div class="valor">S/ <?php echo dinero($ticketPromedio); ?></div></div></div>
     <div class="col-6 col-lg-3 mb-3"><div class="kpi"><div class="titulo">Promedio por día</div><div class="valor">S/ <?php echo dinero($kpi['total'] / $dias); ?></div></div></div>
 </div>
+
+<?php if ($gastoInsumos > 0 || tiene_permiso('compras')) { $margen = (float)$kpi['total'] - $gastoInsumos; ?>
+<div class="row">
+    <div class="col-6 col-lg-3 mb-3"><div class="kpi"><div class="titulo">Compras de insumos</div><div class="valor text-danger">S/ <?php echo dinero($gastoInsumos); ?></div><?php if ((float)$kpi['total'] > 0) { ?><small class="text-muted"><?php echo round($gastoInsumos * 100 / (float)$kpi['total']); ?>% de lo vendido</small><?php } ?></div></div>
+    <div class="col-6 col-lg-3 mb-3"><div class="kpi"><div class="titulo">Ventas − compras</div><div class="valor <?php echo $margen >= 0 ? 'text-success' : 'text-danger'; ?>">S/ <?php echo dinero($margen); ?></div><small class="text-muted">sin contar otros gastos</small></div></div>
+    <div class="col-lg-6 mb-3">
+        <div class="card h-100">
+            <div class="card-header">En qué se gastó más <a href="compras.php?ver=insumos" class="float-right small">Ver precios</a></div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <?php if (!$porInsumo) { ?><tr><td class="text-muted">Sin compras registradas en estas fechas.</td></tr><?php } ?>
+                    <?php foreach (array_slice($porInsumo, 0, 6) as $r) { ?><tr><td><?php echo e($r['nombre']); ?></td><td class="text-right text-muted"><?php echo e(rtrim(rtrim($r['cantidad'], '0'), '.') . ' ' . $r['unidad']); ?></td><td class="text-right">S/ <?php echo dinero($r['total']); ?></td></tr><?php } ?>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<?php } ?>
 
 <div class="row">
     <div class="col-lg-8 mb-3"><div class="card h-100"><div class="card-header">Ventas por día</div><div class="card-body"><canvas id="gDias" height="120"></canvas></div></div></div>

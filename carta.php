@@ -29,6 +29,7 @@ foreach (productos_con_opciones() as $idp => $_) {
 $nombreNegocio = $negocio['nombre'] ?? 'Snack Mary';
 $costoEnvio = (float)($negocio['costo_envio'] ?? 0);
 $activa = !empty($negocio['carta_activa']);
+$conDelivery = delivery_activo();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -37,9 +38,9 @@ $activa = !empty($negocio['carta_activa']);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <title><?php echo e($nombreNegocio); ?> - Carta</title>
-    <meta name="description" content="Pide en <?php echo e($nombreNegocio); ?>: delivery o recojo en tienda.">
+    <meta name="description" content="Pide en <?php echo e($nombreNegocio); ?>: <?php echo $conDelivery ? 'delivery o ' : ''; ?>recojo en tienda.">
     <link href="assets/css/styles.css" rel="stylesheet" />
-    <link href="assets/css/tablet.css?v=4" rel="stylesheet" />
+    <link href="assets/css/tablet.css?v=5" rel="stylesheet" />
     <link rel="icon" href="assets/img/icon-192.png">
     <link rel="apple-touch-icon" href="assets/img/icon-192.png">
     <meta name="theme-color" content="#e21e24">
@@ -146,11 +147,16 @@ $activa = !empty($negocio['carta_activa']);
                             <label for="telefono">Celular / WhatsApp</label>
                             <input type="tel" id="telefono" name="telefono" class="form-control" maxlength="15" inputmode="numeric" autocomplete="tel" placeholder="9XX XXX XXX" required>
                         </div>
+                        <?php if ($conDelivery) { ?>
                         <div class="btn-group btn-group-toggle d-flex mb-3" data-toggle="buttons">
                             <label class="btn btn-outline-primary w-100 active"><input type="radio" name="entrega" value="delivery" checked> <i class="fas fa-motorcycle"></i> Delivery</label>
                             <label class="btn btn-outline-primary w-100"><input type="radio" name="entrega" value="recojo"> <i class="fas fa-store"></i> Recojo</label>
                         </div>
-                        <div id="grupoDireccion">
+                        <?php } else { ?>
+                        <input type="radio" name="entrega" value="recojo" checked class="d-none">
+                        <p class="alert alert-info py-2"><i class="fas fa-store"></i> Pedido para <b>recoger en el local</b>. Te avisamos por WhatsApp cuando esté listo.</p>
+                        <?php } ?>
+                        <div id="grupoDireccion"<?php echo $conDelivery ? '' : ' class="d-none"'; ?>>
                             <div class="form-group mb-2">
                                 <label for="direccion">Dirección y referencia</label>
                                 <input type="text" id="direccion" name="direccion" class="form-control" maxlength="200" autocomplete="street-address">

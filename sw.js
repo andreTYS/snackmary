@@ -3,11 +3,11 @@
  * - Páginas: siempre desde el servidor (los datos deben estar al día);
  *   si no hay internet se muestra offline.html.
  */
-const VERSION = 'snackmary-v5';
+const VERSION = 'snackmary-v6';
 const ESTATICOS = [
   '/offline.html',
   '/assets/css/styles.css',
-  '/assets/css/tablet.css?v=4',
+  '/assets/css/tablet.css?v=5',
   '/assets/js/jquery-3.7.1.min.js',
   '/assets/js/bootstrap.bundle.min.js',
   '/assets/js/all.min.js',

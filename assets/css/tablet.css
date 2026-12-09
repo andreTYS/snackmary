@@ -116,3 +116,14 @@ select.form-control { padding-right: 2rem; }
     #layoutSidenav_content { padding: 0 !important; margin: 0 !important; }
     body, #layoutSidenav_content { background: #fff !important; }
 }
+
+/* Celular del mozo: barra fija con el total del pedido */
+.barra-pedido {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: .6rem 1rem; background: #e21e24; color: #fff; font-size: 1.1rem;
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, .2);
+}
+@media (max-width: 991.98px) {
+    body:has(.barra-pedido) #layoutSidenav_content { padding-bottom: 3.5rem; }
+}

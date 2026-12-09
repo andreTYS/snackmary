@@ -37,7 +37,7 @@ if ($recientes >= 3 || ($_SESSION['pedidos_web'] ?? 0) >= 5) {
 
 $nombre = texto($_POST['nombre'] ?? '', 80);
 $telefono = substr(preg_replace('/\D+/', '', (string)($_POST['telefono'] ?? '')), 0, 15);
-$entrega = ($_POST['entrega'] ?? '') === 'recojo' ? 'recojo' : 'delivery';
+$entrega = ($_POST['entrega'] ?? '') === 'recojo' || !delivery_activo() ? 'recojo' : 'delivery';
 $direccion = texto($_POST['direccion'] ?? '', 200);
 $ubicacion = preg_match('/^-?\d{1,3}\.\d{3,8},-?\d{1,3}\.\d{3,8}$/', (string)($_POST['ubicacion'] ?? '')) ? $_POST['ubicacion'] : null;
 $metodo = array_key_exists($_POST['pago'] ?? '', METODOS_PAGO) ? $_POST['pago'] : 'efectivo';

@@ -8,7 +8,8 @@ $menu = [
     ['mesas.php', 'fas fa-chair', 'Mesas', 'mesas'],
     ['pedidos.php', 'fas fa-concierge-bell', 'Pedidos', 'pedidos'],
     ['cocina.php', 'fas fa-fire', 'Cocina', 'cocina'],
-    ['repartidor.php', 'fas fa-motorcycle', 'Mis entregas', 'repartidor'],
+    ['repartidor.php', 'fas fa-motorcycle', 'Mis entregas', 'repartidor', 'delivery'],
+    ['compras.php', 'fas fa-shopping-basket', 'Compras', 'compras'],
     ['caja.php', 'fas fa-cash-register', 'Caja', 'caja'],
     ['lista_ventas.php', 'fas fa-receipt', 'Ventas', 'ventas'],
     ['reportes.php', 'fas fa-chart-bar', 'Reportes', 'reportes'],
@@ -34,7 +35,7 @@ $cajaActual = tiene_permiso('caja') || tiene_permiso('nueva_venta') ? caja_abier
     <link href="../assets/css/styles.css" rel="stylesheet" />
     <link href="../assets/css/dataTables.bootstrap4.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="../assets/js/jquery-ui/jquery-ui.min.css">
-    <link href="../assets/css/tablet.css?v=4" rel="stylesheet" />
+    <link href="../assets/css/tablet.css?v=5" rel="stylesheet" />
     <link rel="icon" href="../assets/img/logo.png">
     <link rel="manifest" href="../manifest.webmanifest">
     <meta name="theme-color" content="#e21e24">
@@ -82,8 +83,10 @@ $cajaActual = tiene_permiso('caja') || tiene_permiso('nueva_venta') ? caja_abier
             <nav class="sb-sidenav accordion sb-sidenav-dark" id="sidenavAccordion">
                 <div class="sb-sidenav-menu">
                     <div class="nav">
-                        <?php foreach ($menu as [$url, $icono, $texto, $permiso]) {
-                            if ($permiso !== null && !tiene_permiso($permiso)) continue; ?>
+                        <?php foreach ($menu as $item) {
+                            [$url, $icono, $texto, $permiso] = $item;
+                            if ($permiso !== null && !tiene_permiso($permiso)) continue;
+                            if (($item[4] ?? '') === 'delivery' && !delivery_activo()) continue; ?>
                             <a class="nav-link<?php echo $paginaActual === $url ? ' active' : ''; ?>" href="<?php echo $url; ?>">
                                 <div class="sb-nav-link-icon"><i class="<?php echo $icono; ?>"></i></div>
                                 <?php echo e($texto); ?>

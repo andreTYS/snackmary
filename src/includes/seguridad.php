@@ -154,7 +154,7 @@ function validar_clave_nueva(string $clave, string $usuario): ?string
 /** Usuarios de la demostración (solo se muestran si APP_DEMO=1). */
 const DEMO_USUARIOS = [
     ['admin', 'Demo2026', 'Administrador (todo)'],
-    ['cajero', 'Cajero2026', 'Cajero / mozo'],
+    ['cajero', 'Cajero2026', 'Caja (cobra, compras)'],
     ['cocina', 'Cocina2026', 'Cocina'],
-    ['moto', 'Moto2026', 'Repartidor'],
+    ['mozo', 'Mozo2026', 'Mozo (celular)'],
 ];
